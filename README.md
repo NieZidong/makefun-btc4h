@@ -15,3 +15,8 @@ Earlier pullback and breakout candidates either missed the activity floor or los
 - Full 1,440 bars: 124 trades, +2.388628 USDC net, maximum drawdown 1.003282%, fees 5.680175 USDC, zero rejects, byte-identical double replay.
 - At doubled fees: -3.291924 USDC. Five of six disjoint cold-start windows lost money. In-sample selection, not independent evidence of a profitable race.
 - No account registration, transcript upload, publication or paid submission performed. Server Docker grading and entry provenance checks outstanding.
+
+## Gap and warm-up revision
+The results above describe eb55f05. On that version a missing bar reduced the cold-start minimum to 19; 15/60 warm-up bars caused 21/19 last-batch orders across all starts. The revision reduces the small-position wait from 18 to 16 and counts the last decision from the first scored bar, not the first warm-up bar.
+
+Run tests/windows.mjs with KIT and no stride argument to test every start. Gaps remove symbol observations, not time slots. Warm-up precedes a full 240 scored minutes. Each window resets both account and strategy. Normal minimum: 22 trades; minimum across all tested gap scenarios: 21. No final-batch or warm-up orders. Gap-only rejects are expected when the next open is missing. See test output for per-scenario counts. Worst window drawdown 0.689289%; smallest buy 100 USDC. Revised full-day local engine: +1.237902 USDC, 136 trades, 1.062047% max drawdown and no rejects. Fixed gap placements are stress tests, not an exhaustive enumeration of missing-bar combinations.
