@@ -15,7 +15,7 @@ await runBars({
     const bar = batch.bars.find(b => b.symbol === 'CBBTC');
     if (!bar) return [];
     const price = Number(bar.c);
-    average += average ? (price - average) * 2 / 16 : price;
+    average += average ? (price - average) * 2 / 121 : price;
     if (age < 0 || age % 240 === 239) return [];
     if (state.equity > highWater) highWater = state.equity;
 
@@ -32,7 +32,7 @@ await runBars({
     const dip = (1 - price / average) * 10000;
     const stressed = state.equity * 100n < highWater * 85n;
     const max_slippage_bps = 150;
-    if (state.cash >= lot && ((!stressed && dip > 14 + cost) || (due && value < 10n * USDC_RAW))) {
+    if (state.cash >= lot && ((!stressed && dip > 33 + cost) || (due && value < USDC_RAW))) {
       return [{ side: 'buy', symbol, notional_quote_units: lot, max_slippage_bps }];
     }
     if (!position || !value) return [];
@@ -40,7 +40,7 @@ await runBars({
       return [{ side: 'sell', symbol, qty, max_slippage_bps }];
     }
     if (due) {
-      const slice = qty * (50n * USDC_RAW) / value;
+      const slice = qty * lot / value;
       return [{ side: 'sell', symbol, qty: slice < qty ? slice : qty, max_slippage_bps }];
     }
     return [];
