@@ -2,12 +2,11 @@ import type {Batch, BarsState, BuyInput, SellInput} from './vendor/makefun-bars.
 
 // Create a new signal history for each independent feed.
 export function strategy(){
+  // idle counts tradable flat observations, not missing minutes.
   let idle=0, age=0, coreEntry=0;
   
   return (s:BarsState,b:Batch):(BuyInput|SellInput)[]=>{
-    const bar=b.bars[0]; if(!bar || s.warmingUp)return [];
-    const symbol=bar.symbol, close=Number(bar.c), held=s.positions.get(symbol);
-    // Orders on the last decision of a four-hour block cannot fill within that block.
+    if(s.warmingUp)return [];
     for(const fill of b.fills){
       if(fill.status!=='filled')continue;
       if(fill.side==='buy'){
@@ -15,7 +14,13 @@ export function strategy(){
         if(BigInt(fill.notional_quote_units)>100000000n)coreEntry=Number(fill.price);
       }else {idle=0;coreEntry=0;}
     }
-    if(!held)coreEntry=0; if((b.seq+1-(s.hello.warmup_bars??0))%240===0)return [];
+    // Reconcile fills even if the batch carries no fresh price to trade on.
+    const bar=b.bars[0];
+    if(!bar)return [];
+    const symbol=bar.symbol, close=Number(bar.c), held=s.positions.get(symbol);
+    if(!held)coreEntry=0;
+    const scoredMinute=b.seq+1-(s.hello.warmup_bars??0);
+    if(scoredMinute%240===0)return []; // No next open inside this block.
     const small=100000000n;
     // Increase exposure on a sharp one-bar selloff. Reserve cash for rounding.
     if(!coreEntry && close<Number(bar.o)*0.9966 && s.cash>small+1000000n){
